@@ -21,3 +21,20 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 select true;
+
+reset role; set role authenticated; set test.uid = '00000000-0000-0000-0000-00000000000a';
+insert into public.ppx_suppliers(id,name) values ('20000000-0000-0000-0000-000000000002','Beta');
+insert into public.ppx_events(id,item_id,title,quantity) values ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Q1',10);
+insert into public.ppx_invites(token,event_id,supplier_id) values ('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002');
+reset role; set role anon; set test.uid = '';
+select public.ppx_invite_quote('40000000-0000-0000-0000-000000000001', 2, 5);
+select public.ppx_invite_quote('40000000-0000-0000-0000-000000000001', 1.5, 5);
+select (public.ppx_invite_view('40000000-0000-0000-0000-000000000001')->>'quotes')::int = 1;
+select not public.ppx_invite_quote(gen_random_uuid(), 1, 1);
+insert into public.ppx_leads(kind,email) values ('contact','a@b.co');
+do $$ begin
+  begin perform 1 from public.ppx_leads; raise exception 'anon can read leads';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.ppx_quotes; raise exception 'anon can read quotes';
+  exception when insufficient_privilege then null; end;
+end $$;

@@ -1,6 +1,6 @@
 # PricePredict
 
-Predictive pricing for procurement: import purchase history, get a target price, compare supplier quotes, award and track savings.
+Predictive pricing for procurement: import purchase history, get a target price, collect supplier quotes through private links, award and track savings.
 
 ## Setup
 
@@ -42,4 +42,10 @@ Connect this repository, add the variables above, build with `npm run build`, st
 
 ## Status
 
-The public home and pricing pages are interim. The full marketing site is still to be built from the reference audit.
+Public site: home, platform, solution, industry, company, resource and legal pages, following the reference layout with original copy and vector art.
+
+Not included, because it would have to be invented: customer logos, testimonials, case studies, awards, certifications, team profiles, press and event content. Those pages say so; fill them in with real material.
+Also not built: ERP connectors, a public API, automatic emailing of quote links, multi-line-item events.
+
+Review the privacy policy and terms with a lawyer before launch. The public forms have only a honeypot against spam.
+Form submissions are in the `ppx_leads` table.

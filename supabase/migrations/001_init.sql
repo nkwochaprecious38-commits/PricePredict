@@ -127,3 +127,72 @@ do $$ declare t text; begin
     execute format('create policy own_read on public.%I for select to authenticated using (user_id = auth.uid())', t);
   end loop;
 end $$;
+
+-- Contact, partner, supplier and newsletter forms. Visitors can write, only you can read.
+create table public.ppx_leads (
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('contact','partner','supplier','newsletter')),
+  email text not null check (length(email) between 3 and 200),
+  name text check (length(name) <= 200),
+  company text check (length(company) <= 200),
+  message text check (length(message) <= 4000),
+  created_at timestamptz not null default now()
+);
+alter table public.ppx_leads enable row level security;
+revoke all on public.ppx_leads from anon, authenticated;
+grant all on public.ppx_leads to service_role;
+grant insert on public.ppx_leads to anon, authenticated;
+create policy anyone_insert on public.ppx_leads for insert to anon, authenticated with check (true);
+
+-- Private quote links: a supplier can price one event without an account.
+create table public.ppx_invites (
+  token uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  event_id uuid not null,
+  supplier_id uuid not null,
+  created_at timestamptz not null default now(),
+  unique (event_id, supplier_id),
+  foreign key (event_id, user_id) references public.ppx_events (id, user_id) on delete cascade,
+  foreign key (supplier_id, user_id) references public.ppx_suppliers (id, user_id) on delete cascade
+);
+alter table public.ppx_invites enable row level security;
+revoke all on public.ppx_invites from anon, authenticated;
+grant all on public.ppx_invites to service_role;
+grant select, insert, delete on public.ppx_invites to authenticated;
+create policy own_rows on public.ppx_invites for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Returns only what the invited supplier may see: never the predicted price or other suppliers' prices.
+create or replace function public.ppx_invite_view(p_token uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('title', e.title, 'item', i.name, 'unit', i.unit, 'quantity', e.quantity,
+    'needed_by', e.needed_by, 'open', e.status = 'open', 'supplier', s.name,
+    'buyer', coalesce(nullif(a.company,''), 'A PricePredict buyer'), 'currency', coalesce(a.currency,'USD'),
+    'your_price', q.unit_price, 'your_lead_days', q.lead_days,
+    'rank', case when q.id is null then null else
+      (select count(*) + 1 from public.ppx_quotes o where o.event_id = e.id and o.unit_price < q.unit_price) end,
+    'quotes', (select count(*) from public.ppx_quotes o where o.event_id = e.id))
+  from public.ppx_invites v
+  join public.ppx_events e on e.id = v.event_id
+  join public.ppx_items i on i.id = e.item_id
+  join public.ppx_suppliers s on s.id = v.supplier_id
+  left join public.ppx_accounts a on a.user_id = v.user_id
+  left join lateral (select * from public.ppx_quotes q where q.event_id = e.id and q.supplier_id = v.supplier_id
+    order by q.created_at desc limit 1) q on true
+  where v.token = p_token
+$$;
+
+create or replace function public.ppx_invite_quote(p_token uuid, p_price numeric, p_lead int) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare v public.ppx_invites%rowtype;
+begin
+  select * into v from public.ppx_invites where token = p_token;
+  if not found or p_price is null or p_price <= 0 or p_price > 1e12 or p_lead < 0 or p_lead > 3650 then return false; end if;
+  perform 1 from public.ppx_events where id = v.event_id and status = 'open' for update;
+  if not found then return false; end if;
+  delete from public.ppx_quotes where event_id = v.event_id and supplier_id = v.supplier_id;
+  insert into public.ppx_quotes (user_id, event_id, supplier_id, unit_price, lead_days)
+    values (v.user_id, v.event_id, v.supplier_id, p_price, p_lead);
+  return true;
+end $$;
+revoke all on function public.ppx_invite_view(uuid), public.ppx_invite_quote(uuid,numeric,int) from public;
+grant execute on function public.ppx_invite_view(uuid), public.ppx_invite_quote(uuid,numeric,int) to anon, authenticated;

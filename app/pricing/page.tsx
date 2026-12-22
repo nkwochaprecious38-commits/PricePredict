@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Header } from "@/components/site";
+import { Footer, Header } from "@/components/site";
 import { FREE_LIMIT, PLANS } from "@/lib/plans";
 
 export const metadata = { title: "Pricing" };
@@ -12,7 +12,7 @@ export default function Pricing() {
       <p className="mt-3 text-center text-forest/70">Try {FREE_LIMIT} predictions a month free, then pick the allowance that fits.</p>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {PLANS.map((p) => (
-          <div key={p.id} className="card flex flex-col gap-3">
+          <div key={p.id} className="card flex flex-col gap-3 !bg-cream p-7">
             <h2 className="text-xl font-bold">{p.name}</h2>
             <p className="text-4xl font-bold text-forest">${p.price}<span className="text-base font-normal"> / month</span></p>
             <p className="text-sm">{p.blurb}</p>
@@ -22,5 +22,6 @@ export default function Pricing() {
         ))}
       </div>
     </main>
+    <Footer />
   </>);
 }

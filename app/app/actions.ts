@@ -146,3 +146,12 @@ export async function saveSettings(form: FormData) {
     currency: z.enum(["USD", "EUR", "GBP", "NGN", "CAD", "AUD"]) }), form, "/app/settings");
   done("/app/settings", (await db.from("ppx_accounts").upsert({ user_id: user.id, ...v })).error, "Settings saved.");
 }
+
+export async function createInvite(form: FormData) {
+  const { db } = await requireUser();
+  const event = id.parse(form.get("event_id"));
+  const path = `/app/events/${event}`;
+  const v = parse(z.object({ event_id: id, supplier_id: id }), form, path);
+  const { error } = await db.from("ppx_invites").upsert(v, { onConflict: "event_id,supplier_id", ignoreDuplicates: true });
+  done(path, error, "Quote link ready. Copy it and send it to the supplier.");
+}
