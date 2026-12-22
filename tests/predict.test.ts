@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { predict, counterOffer, savings, parsePriceCsv } from "../lib/predict.ts";
+import { predict, counterOffer, savings, parsePriceCsv, drifted } from "../lib/predict.ts";
 
 const asOf = new Date("2026-12-01");
 const h = (p: number, d: string) => ({ unit_price: p, quantity: 1, purchased_on: d });
@@ -23,4 +23,10 @@ test("csv parsing rejects bad rows", () => {
   assert.equal(r.rows.length, 1);
   assert.equal(r.rows[0].item, "Bolt, M8");
   assert.equal(r.errors.length, 2);
+});
+
+test("drift compares the latest price with earlier purchases", () => {
+  const flat = [h(10, "2026-01-01"), h(10, "2026-03-01"), h(10, "2026-05-01")];
+  assert.equal(drifted([...flat, h(14, "2026-11-30")]), true);
+  assert.equal(drifted([...flat, h(10.2, "2026-11-30")]), false);
 });

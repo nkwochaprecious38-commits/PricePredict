@@ -56,3 +56,10 @@ export function parsePriceCsv(text: string) {
   });
   return { rows: out, errors };
 }
+
+/** True when the latest purchase is over 5% above what the earlier purchases predicted for that day. */
+export function drifted(history: Observation[]): boolean {
+  const [latest, ...earlier] = [...history].sort((a, b) => b.purchased_on.localeCompare(a.purchased_on));
+  const p = latest && predict(earlier, new Date(latest.purchased_on));
+  return Boolean(p && Number(latest.unit_price) > p.price * 1.05);
+}
