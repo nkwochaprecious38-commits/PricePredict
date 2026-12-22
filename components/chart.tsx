@@ -7,8 +7,8 @@ export function Chart({ data, type, label }: { data: { x: string; y: number }[];
     <div className="h-60" aria-label={label}>
       <ResponsiveContainer>
         {type === "bar"
-          ? <BarChart data={data}>{axes}<Bar dataKey="y" name={label} fill="#1f4fd1" radius={[4, 4, 0, 0]} /></BarChart>
-          : <LineChart data={data}>{axes}<Line dataKey="y" name={label} stroke="#202630" strokeWidth={2} /></LineChart>}
+          ? <BarChart data={data}>{axes}<Bar maxBarSize={64} isAnimationActive={false} dataKey="y" name={label} fill="#1f4fd1" radius={[4, 4, 0, 0]} /></BarChart>
+          : <LineChart data={data}>{axes}<Line isAnimationActive={false} dataKey="y" name={label} stroke="#202630" strokeWidth={2} /></LineChart>}
       </ResponsiveContainer>
     </div>
   );
