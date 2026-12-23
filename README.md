@@ -40,6 +40,8 @@ The links in `lib/plans.ts` are Stripe test links. Replace them with live links 
 Needs Node.js hosting (a Node.js web app on a Business/Cloud plan, or a VPS), Node 20.9+.
 Connect this repository, add the variables above, build with `npm run build`, start with `npm start`.
 
+The build uses Webpack because hosts with an older glibc (below 2.30) cannot load Turbopack. Image resizing is off for the same reason.
+
 ## Status
 
 Public site: home, platform, solution, industry, company, resource and legal pages, following the reference layout with original copy and vector art.
